@@ -1,1 +1,2 @@
+DROP TABLE IF EXISTS operation_assets CASCADE;
 DROP TABLE IF EXISTS operations CASCADE;

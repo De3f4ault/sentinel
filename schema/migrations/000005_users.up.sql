@@ -1,5 +1,4 @@
 -- SENTINEL — Migration 000005: Users
--- The missing table that blocks Phase 1.
 -- Maps JWT sub claims to tenants, roles, and clearance levels.
 
 CREATE TABLE users (
@@ -13,15 +12,20 @@ CREATE TABLE users (
     is_active       boolean                 NOT NULL DEFAULT true,
     last_login_at   timestamptz,
     created_at      timestamptz             NOT NULL DEFAULT now(),
+    updated_at      timestamptz             NOT NULL DEFAULT now(),
     metadata        jsonb                   NOT NULL DEFAULT '{}'
 );
 
+-- UNIQUE on email already creates a B-tree index — no separate email index needed.
 CREATE INDEX users_tenant_idx ON users (tenant_id) WHERE tenant_id IS NOT NULL;
-CREATE INDEX users_email_idx  ON users (email);
 CREATE INDEX users_role_idx   ON users (role);
 
--- RLS: tenant users see only their own tenant's users. JOC users (tenant_id IS NULL)
--- are not visible to tenant queries — they use joc_transaction which bypasses RLS.
+-- Auto-set updated_at on every UPDATE
+CREATE TRIGGER users_updated_at
+    BEFORE UPDATE ON users
+    FOR EACH ROW EXECUTE FUNCTION moddatetime(updated_at);
+
+-- RLS
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY users_tenant_isolation ON users
@@ -31,7 +35,35 @@ CREATE POLICY users_tenant_isolation ON users
 GRANT SELECT, INSERT, UPDATE ON users TO sentinel_api;
 GRANT SELECT ON users TO sentinel_joc, sentinel_worker;
 
-COMMENT ON COLUMN users.tenant_id IS
-    'NULL for JOC users — they do not belong to a single tenant. '
-    'JOC users authenticate via the same JWT flow but use joc_transaction() '
-    'which does not set app.current_tenant.';
+-- ---------------------------------------------------------------------------
+-- Authentication lookup — SECURITY DEFINER bypasses RLS
+-- ---------------------------------------------------------------------------
+-- The login endpoint cannot set app.current_tenant before knowing who the
+-- user is. This function runs with the privileges of the defining role
+-- (sentinel_migration / superuser), so RLS does not apply.
+-- The application layer verifies the password_hash using passlib.
+
+CREATE OR REPLACE FUNCTION lookup_user_by_email(p_email text)
+RETURNS TABLE(
+    user_id         uuid,
+    tenant_id       uuid,
+    role            sentinel_role,
+    clearance       classification_level,
+    display_name    text,
+    password_hash   text,
+    is_active       boolean
+) AS $$
+    SELECT id, tenant_id, role, clearance, display_name, password_hash, is_active
+    FROM users
+    WHERE email = p_email;
+$$ LANGUAGE sql STABLE SECURITY DEFINER;
+
+-- Only the API role can call this function
+REVOKE EXECUTE ON FUNCTION lookup_user_by_email(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lookup_user_by_email(text) TO sentinel_api;
+
+COMMENT ON FUNCTION lookup_user_by_email(text) IS
+    'Bypasses RLS to look up a user by email during login. '
+    'Returns the password_hash for application-layer verification. '
+    'SECURITY DEFINER — executes with superuser privileges. '
+    'Only callable by sentinel_api role.';

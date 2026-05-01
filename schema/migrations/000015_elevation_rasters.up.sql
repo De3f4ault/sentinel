@@ -14,3 +14,4 @@ CREATE INDEX elevation_rasters_rast_idx ON elevation_rasters USING GIST (ST_Conv
 
 GRANT SELECT ON elevation_rasters TO sentinel_api, sentinel_joc, sentinel_worker;
 GRANT INSERT ON elevation_rasters TO sentinel_worker;
+GRANT USAGE ON SEQUENCE elevation_rasters_rid_seq TO sentinel_worker;

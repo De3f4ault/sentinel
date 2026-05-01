@@ -20,6 +20,7 @@ CREATE TABLE geofences (
     is_active           boolean                 NOT NULL DEFAULT true,
     created_by          uuid                    REFERENCES users(id),
     created_at          timestamptz             NOT NULL DEFAULT now(),
+    updated_at          timestamptz             NOT NULL DEFAULT now(),
     valid_from          timestamptz,
     valid_until         timestamptz,
     metadata            jsonb                   NOT NULL DEFAULT '{}'
@@ -37,6 +38,10 @@ CREATE POLICY geofences_tenant_isolation ON geofences
 
 GRANT SELECT, INSERT, UPDATE ON geofences TO sentinel_api;
 GRANT SELECT ON geofences TO sentinel_joc, sentinel_worker, sentinel_daemon;
+
+CREATE TRIGGER geofences_updated_at
+    BEFORE UPDATE ON geofences
+    FOR EACH ROW EXECUTE FUNCTION moddatetime(updated_at);
 
 COMMENT ON COLUMN geofences.applies_to IS
     'Array of asset types this zone applies to. Empty array = all types. '

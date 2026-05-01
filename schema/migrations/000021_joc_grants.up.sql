@@ -4,6 +4,7 @@
 
 GRANT SELECT ON users TO sentinel_joc;
 GRANT SELECT ON operations TO sentinel_joc;
+GRANT SELECT ON operation_assets TO sentinel_joc;
 GRANT SELECT ON commander_decisions TO sentinel_joc;
 GRANT SELECT ON elevation_rasters TO sentinel_joc;
 GRANT SELECT ON admin_boundaries TO sentinel_joc;

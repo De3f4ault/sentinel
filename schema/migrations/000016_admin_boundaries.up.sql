@@ -18,3 +18,4 @@ CREATE INDEX admin_boundaries_level_idx    ON admin_boundaries (admin_level, nam
 
 GRANT SELECT ON admin_boundaries TO sentinel_api, sentinel_joc, sentinel_worker;
 GRANT INSERT ON admin_boundaries TO sentinel_worker;
+GRANT USAGE ON SEQUENCE admin_boundaries_id_seq TO sentinel_worker;

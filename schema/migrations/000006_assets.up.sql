@@ -18,6 +18,7 @@ CREATE TABLE assets (
     last_heading_deg    double precision,
     --
     created_at          timestamptz         NOT NULL DEFAULT now(),
+    updated_at          timestamptz         NOT NULL DEFAULT now(),
     metadata            jsonb               NOT NULL DEFAULT '{}'
 );
 
@@ -36,3 +37,7 @@ CREATE POLICY assets_tenant_isolation ON assets
 GRANT SELECT, INSERT, UPDATE ON assets TO sentinel_api;
 GRANT SELECT ON assets TO sentinel_joc, sentinel_worker;
 GRANT SELECT, UPDATE ON assets TO sentinel_daemon;  -- Daemon updates denormalized fields via trigger
+
+CREATE TRIGGER assets_updated_at
+    BEFORE UPDATE ON assets
+    FOR EACH ROW EXECUTE FUNCTION moddatetime(updated_at);

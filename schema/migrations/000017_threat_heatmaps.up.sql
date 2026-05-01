@@ -16,3 +16,4 @@ CREATE INDEX threat_heatmaps_current_idx ON threat_heatmaps (is_current) WHERE i
 
 GRANT SELECT ON threat_heatmaps TO sentinel_api, sentinel_joc, sentinel_worker;
 GRANT INSERT, UPDATE ON threat_heatmaps TO sentinel_worker;
+GRANT USAGE ON SEQUENCE threat_heatmaps_id_seq TO sentinel_worker;

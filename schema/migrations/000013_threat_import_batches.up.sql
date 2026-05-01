@@ -18,3 +18,8 @@ CREATE INDEX threat_import_batches_bbox_idx   ON threat_import_batches USING GIS
 
 GRANT SELECT, INSERT, UPDATE ON threat_import_batches TO sentinel_worker;
 GRANT SELECT ON threat_import_batches TO sentinel_api, sentinel_joc;
+
+-- FK added here because threat_events (000012) is created before this table (000013)
+ALTER TABLE threat_events
+    ADD CONSTRAINT threat_events_import_batch_fk
+    FOREIGN KEY (import_batch_id) REFERENCES threat_import_batches(id);
