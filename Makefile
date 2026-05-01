@@ -79,11 +79,16 @@ migrate-up:
 migrate-down:
 	migrate -path $(MIGRATIONS_DIR) -database "$(MIGRATE_URL)?sslmode=disable" down 1
 
+bootstrap:
+	bash schema/scripts/bootstrap.sh
+
 seed:
 	psql "$(MIGRATE_URL)" -f schema/seeds/001_test_tenants.sql
-	psql "$(MIGRATE_URL)" -f schema/seeds/002_test_assets.sql
-	psql "$(MIGRATE_URL)" -f schema/seeds/003_test_geofences.sql
-	@echo "Seed data loaded. Test tenants: ALPHA, BRAVO. JOC user: joint-ops@sentinel.local"
+	psql "$(MIGRATE_URL)" -f schema/seeds/002_test_users.sql
+	psql "$(MIGRATE_URL)" -f schema/seeds/003_test_assets.sql
+	psql "$(MIGRATE_URL)" -f schema/seeds/004_test_geofences.sql
+	psql "$(MIGRATE_URL)" -f schema/seeds/005_test_operations.sql
+	@echo "Seed data loaded. Tenants: ALPHA, BRAVO. JOC: joc@sentinel.local"
 
 load-theatre: ## Requires THEATRE_REGION env var, e.g. make load-theatre THEATRE_REGION=east-africa
 	@test -n "$(THEATRE_REGION)" || (echo "ERROR: THEATRE_REGION not set" && exit 1)

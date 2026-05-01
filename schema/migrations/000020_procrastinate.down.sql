@@ -1,0 +1,1 @@
+-- Procrastinate schema is managed by Procrastinate itself.

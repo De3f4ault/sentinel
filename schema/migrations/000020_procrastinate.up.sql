@@ -1,0 +1,3 @@
+-- SENTINEL — Migration 000020: Procrastinate
+-- Procrastinate task queue schema — managed by Procrastinate itself.
+-- Run: cd workers && python -m procrastinate --app=sentinel_workers.app.app schema --apply
