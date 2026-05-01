@@ -4,19 +4,22 @@
 # Each target calls into the appropriate subdirectory or script.
 
 .PHONY: help build-c build-api build-frontend build-workers
-.PHONY: migrate-up migrate-down seed load-theatre
+.PHONY: bootstrap migrate-up migrate-down migrate-status seed load-theatre
 .PHONY: dev dev-sim
 .PHONY: test test-c test-api test-rls test-jwt-forgery
 .PHONY: verify-audit
 .PHONY: clean
 
 # ---------------------------------------------------------------------------
-# Configuration
+# Configuration — loads from .env (copy .env.example to .env first)
 # ---------------------------------------------------------------------------
 
+-include .env
+export
+
 COMPOSE_FILE    := docker-compose.yml
-DATABASE_URL    := postgres://sentinel_api:sentinel@localhost:5432/sentinel
-MIGRATE_URL     := postgres://sentinel_migration:sentinel@localhost:5432/sentinel
+MIGRATE_URL     := $(SENTINEL_MIGRATE_URL)
+DATABASE_URL    := $(SENTINEL_DATABASE_URL)
 MIGRATIONS_DIR  := schema/migrations
 
 # ---------------------------------------------------------------------------
@@ -74,10 +77,13 @@ build-frontend:
 # ---------------------------------------------------------------------------
 
 migrate-up:
-	migrate -path $(MIGRATIONS_DIR) -database "$(MIGRATE_URL)?sslmode=disable" up
+	bash schema/scripts/run_migrations.sh up
 
 migrate-down:
-	migrate -path $(MIGRATIONS_DIR) -database "$(MIGRATE_URL)?sslmode=disable" down 1
+	bash schema/scripts/run_migrations.sh down 1
+
+migrate-status:
+	@psql "$(MIGRATE_URL)?sslmode=disable" -c "SELECT version, applied_at FROM schema_migrations ORDER BY applied_at;" 2>/dev/null || echo "No migrations applied yet."
 
 bootstrap:
 	bash schema/scripts/bootstrap.sh
