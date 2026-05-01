@@ -1,0 +1,78 @@
+; SENTINEL breach scenario — multi-tenant demo track.
+;
+; Three simultaneous tracks:
+;
+; ALPHA-V01, ALPHA-V02 — Tenant ALPHA convoy patrol (legitimate)
+;   Moving east along road in ALPHA's area of operations.
+;
+; ALPHA-UAV-01 — Tenant ALPHA UAV (reconnaissance, same geography)
+;   Higher altitude, wider track.
+;
+; BRAVO-V01 — Tenant BRAVO vehicle
+;   Begins outside ALPHA's exclusion zone, moves toward it, crosses the boundary.
+;   The breach fires ~T+30s into replay.
+;
+; What this demonstrates:
+;   1. Multi-asset live tracking (all four assets moving simultaneously)
+;   2. Multi-tenant isolation (ALPHA and BRAVO assets visible to JOC, isolated to each tenant)
+;   3. Geofence breach detection (BRAVO-V01 entry into ALPHA exclusion zone)
+;   4. Real-time alert pipeline (breach alert within 50ms of crossing)
+;
+; Geography: notional East Africa (5°N, 36°E region — theatre-agnostic)
+;
+; Asset format in metadata: the daemon tags each sentence with asset+tenant
+; from its configuration. The NMEA stream itself carries only position.
+
+; === T+0s: All assets at starting positions ===
+
+; ALPHA-V01 (Tenant ALPHA — ground vehicle, legitimate patrol)
+$GPRMC,060000.00,A,0500.0000,N,03600.0000,E,010.0,090.0,010124,003.0,E*79
+; ALPHA-V02 (Tenant ALPHA — second convoy vehicle, 200m behind)
+$GPRMC,060000.00,A,0459.9000,N,03600.0000,E,010.0,090.0,010124,003.0,E*77
+; ALPHA-UAV-01 (Tenant ALPHA — UAV at 500m altitude)
+$GPGGA,060000.00,0500.5000,N,03600.0000,E,1,10,0.8,500.0,M,0.0,M,,*47
+; BRAVO-V01 (Tenant BRAVO — vehicle approaching ALPHA exclusion zone from north)
+$GPRMC,060000.00,A,0501.0000,N,03600.5000,E,005.0,180.0,010124,003.0,E*71
+
+; === T+10s: Assets moving ===
+
+$GPRMC,060010.00,A,0500.0167,N,03600.1667,E,010.0,090.0,010124,003.0,E*7A
+$GPRMC,060010.00,A,0459.9167,N,03600.1667,E,010.0,090.0,010124,003.0,E*7B
+$GPGGA,060010.00,0500.5000,N,03600.1667,E,1,10,0.8,500.0,M,0.0,M,,*4A
+; BRAVO-V01 moving south toward exclusion zone boundary
+$GPRMC,060010.00,A,0500.9167,N,03600.5000,E,005.0,180.0,010124,003.0,E*73
+
+; === T+20s ===
+
+$GPRMC,060020.00,A,0500.0334,N,03600.3334,E,010.0,090.0,010124,003.0,E*7B
+$GPRMC,060020.00,A,0459.9334,N,03600.3334,E,010.0,090.0,010124,003.0,E*78
+$GPGGA,060020.00,0500.5000,N,03600.3334,E,1,10,0.8,500.0,M,0.0,M,,*49
+; BRAVO-V01 approaching — 100m from boundary
+$GPRMC,060020.00,A,0500.5100,N,03600.5000,E,005.0,180.0,010124,003.0,E*70
+
+; === T+30s: BREACH EVENT ===
+; BRAVO-V01 crosses ALPHA exclusion zone southern boundary (at 0500.5000°N)
+; The C geofence engine detects the transition from outside→inside.
+; INSERT into breach_events. NOTIFY fires. Alert delivered to commanders.
+
+$GPRMC,060030.00,A,0500.0501,N,03600.5001,E,010.0,090.0,010124,003.0,E*72
+$GPRMC,060030.00,A,0459.9501,N,03600.5001,E,010.0,090.0,010124,003.0,E*75
+$GPGGA,060030.00,0500.5000,N,03600.5001,E,1,10,0.8,500.0,M,0.0,M,,*46
+; *** BREACH — this position is inside the ALPHA exclusion zone ***
+$GPRMC,060030.00,A,0500.4900,N,03600.5000,E,005.0,180.0,010124,003.0,E*75
+
+; === T+40s: BRAVO-V01 continues inside zone (breach acknowledged or not) ===
+
+$GPRMC,060040.00,A,0500.0668,N,03600.6668,E,010.0,090.0,010124,003.0,E*79
+$GPRMC,060040.00,A,0459.9668,N,03600.6668,E,010.0,090.0,010124,003.0,E*7E
+$GPGGA,060040.00,0500.5000,N,03600.6668,E,1,10,0.8,500.0,M,0.0,M,,*43
+; BRAVO-V01 still inside zone
+$GPRMC,060040.00,A,0500.4700,N,03600.5000,E,005.0,180.0,010124,003.0,E*75
+
+; === T+50s: BRAVO-V01 exits zone (exit breach fires) ===
+
+$GPRMC,060050.00,A,0500.0835,N,03600.8335,E,010.0,090.0,010124,003.0,E*79
+$GPRMC,060050.00,A,0459.9835,N,03600.8335,E,010.0,090.0,010124,003.0,E*77
+$GPGGA,060050.00,0500.5000,N,03600.8335,E,1,10,0.8,500.0,M,0.0,M,,*4B
+; *** EXIT BREACH — BRAVO-V01 crosses south boundary of ALPHA exclusion zone ***
+$GPRMC,060050.00,A,0500.3000,N,03600.5000,E,005.0,180.0,010124,003.0,E*73

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sentinel-api"
+version = "0.1.0"
+description = "SENTINEL Coalition C2 Platform — FastAPI server"
+requires-python = ">=3.12"
+
+dependencies = [
+    # Web framework
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "websockets>=12.0",
+    # Database — direct asyncpg, no ORM
+    "asyncpg>=0.29",
+    # Auth
+    "python-jose[cryptography]>=3.3",  # JWT RS256 verification
+    "passlib[bcrypt]>=1.7",
+    # Config
+    "pydantic-settings>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "httpx>=0.27",       # TestClient for FastAPI
+    "coverage>=7.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["sentinel"]

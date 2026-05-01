@@ -1,0 +1,33 @@
+name: SENTINEL Audit Chain Verification
+
+# Weekly scheduled run — a broken hash chain that goes undetected for weeks
+# is not tamper-evidence. Detection must be scheduled.
+on:
+  schedule:
+    - cron: "0 3 * * 1"  # Every Monday at 03:00 UTC
+  workflow_dispatch:       # Allow manual trigger
+
+jobs:
+  verify-audit-chain:
+    name: Verify Audit Log Hash Chain
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install asyncpg
+
+      - name: Run audit chain verification
+        env:
+          SENTINEL_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          python schema/scripts/verify_audit_chain.py
+        # Exits non-zero if any break is found in the chain.
+        # GitHub Actions marks the workflow as failed.
+        # Notification is sent via the repository's failure notification settings.
