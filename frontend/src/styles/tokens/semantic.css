@@ -1,0 +1,92 @@
+/*
+ * SENTINEL — Semantic Design Tokens (sentinel-dark theme)
+ *
+ * Maps primitive values to purpose-driven names.
+ * Applied when html[data-theme="sentinel-dark"].
+ *
+ * What lives here: everything a component needs to render correctly.
+ * What does not live here: raw hex values (those are in primitives.css).
+ *
+ * Map layer colours use --color-map-* variants.
+ * These are read at runtime via getComputedStyle() when adding dynamic
+ * MapLibre layers — they cannot be used inside the base style JSON directly.
+ * See docs/architecture/frontend_theming.md for the full access model.
+ */
+
+:root[data-theme="sentinel-dark"] {
+
+  /* ── Backgrounds ────────────────────────────────────────────────────── */
+  --color-bg-base:     var(--primitive-surface-800);   /* main app bg     */
+  --color-bg-panel:    var(--primitive-surface-700);   /* sidebar, panels */
+  --color-bg-card:     var(--primitive-surface-600);   /* cards           */
+  --color-bg-elevated: var(--primitive-surface-500);   /* hover surfaces  */
+  --color-bg-overlay:  var(--primitive-surface-900);   /* modals, scrims  */
+
+  /* ── Text ───────────────────────────────────────────────────────────── */
+  --color-text-primary:   var(--primitive-neutral-100);
+  --color-text-secondary: var(--primitive-neutral-200);
+  --color-text-muted:     var(--primitive-neutral-300);
+  --color-text-disabled:  var(--primitive-neutral-400);
+
+  /* ── Borders ────────────────────────────────────────────────────────── */
+  --color-border-default: var(--primitive-surface-500);
+  --color-border-strong:  var(--primitive-surface-400);
+  --color-border-accent:  var(--primitive-accent-primary);
+
+  /* ── Interactive chrome ─────────────────────────────────────────────── */
+  --color-interactive:        var(--primitive-accent-primary);
+  --color-interactive-hover:  var(--primitive-accent-dim);
+  --color-interactive-glow:   var(--primitive-accent-glow);
+
+  /* ── Asset identity — map layer only, MIL-STD-2525D ────────────────── */
+  --color-asset-friendly: var(--primitive-identity-friendly);
+  --color-asset-hostile:  var(--primitive-identity-hostile);
+  --color-asset-neutral:  var(--primitive-identity-neutral);
+  --color-asset-unknown:  var(--primitive-identity-unknown);
+
+  /* ── Status indicators ──────────────────────────────────────────────── */
+  --color-status-critical: var(--primitive-status-critical);
+  --color-status-warning:  var(--primitive-status-warning);
+  --color-status-nominal:  var(--primitive-status-nominal);
+  --color-status-inactive: var(--primitive-status-inactive);
+
+  /* ── Classification banner ──────────────────────────────────────────── */
+  /* Reassign via JS on session establishment: document.documentElement   */
+  /* .style.setProperty('--color-class-banner', 'var(--primitive-class-secret)') */
+  --color-class-banner: var(--primitive-class-unclassified);
+
+  /* ── Map layer colours ──────────────────────────────────────────────── */
+  /* Read at runtime via getComputedStyle() in map.js when adding layers. */
+  /* NOT usable in the base style JSON — see frontend_theming.md.         */
+  --color-map-road-primary:    rgba(255, 255, 255, 0.25);
+  --color-map-road-secondary:  rgba(255, 255, 255, 0.12);
+  --color-map-building:        rgba(100, 120, 140, 0.40);
+  --color-map-water:           rgba(14,  80,  120, 0.60);
+  --color-map-boundary:        rgba(160, 185, 210, 0.65);  /* neutral blue-grey, NOT identity-friendly */
+  --color-map-boundary-strong: rgba(200, 220, 240, 0.90);  /* country-level, more prominent */
+  --color-map-threat-zone:     rgba(192, 57,  43,  0.25);
+  --color-map-threat-border:   rgba(192, 57,  43,  0.80);
+  --color-map-geofence:        rgba(14,  165, 196, 0.20);
+  --color-map-geofence-border: rgba(14,  165, 196, 0.90);
+
+  /* ── Typography ─────────────────────────────────────────────────────── */
+  --font-ui:   var(--primitive-font-ui);
+  --font-data: var(--primitive-font-data);
+
+  /* ── Font sizes ─────────────────────────────────────────────────────── */
+  --font-size-xs:   var(--primitive-font-size-xs);
+  --font-size-sm:   var(--primitive-font-size-sm);
+  --font-size-base: var(--primitive-font-size-base);
+  --font-size-md:   var(--primitive-font-size-md);
+  --font-size-lg:   var(--primitive-font-size-lg);
+  --font-size-xl:   var(--primitive-font-size-xl);
+
+  /* ── Motion ─────────────────────────────────────────────────────────── */
+  --ease:      var(--primitive-ease);
+  --ease-fast: var(--primitive-ease-fast);
+
+  /* ── Layout ─────────────────────────────────────────────────────────── */
+  --hdr-h:     var(--primitive-header-h);
+  --sidebar-w: var(--primitive-sidebar-w);
+  --sb-h:      var(--primitive-statusbar-h);
+}

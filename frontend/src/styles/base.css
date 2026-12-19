@@ -1,0 +1,39 @@
+/*
+ * SENTINEL — Base Styles
+ *
+ * Resets, font-face declarations, and root-level structural rules.
+ * Loaded after tokens — uses semantic tokens only.
+ * No component-specific styles here.
+ */
+
+/* ── Reset ──────────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin:     0;
+  padding:    0;
+}
+
+/* ── Document root ──────────────────────────────────────────────────────── */
+html, body {
+  height:                  100%;
+  background:              var(--color-bg-base);
+  color:                   var(--color-text-primary);
+  font-family:             var(--font-ui);
+  font-size:               var(--font-size-base);
+  line-height:             1.5;
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow:                hidden;
+}
+
+/* ── Scrollbar (webkit) ─────────────────────────────────────────────────── */
+::-webkit-scrollbar       { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-interactive); }
+
+/* ── Focus visible ──────────────────────────────────────────────────────── */
+:focus-visible {
+  outline:        2px solid var(--color-interactive);
+  outline-offset: 2px;
+}

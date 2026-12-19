@@ -1,0 +1,289 @@
+/* ============================================================
+   SENTINEL C2 — Design System
+   Dark operational aesthetic. Optimised for low-light use.
+   ============================================================ */
+
+/* --- Custom Properties ------------------------------------ */
+:root {
+  /* Palette */
+  --c-bg:        #0a0f1a;
+  --c-surface:   #111827;
+  --c-surface-2: #1a2235;
+  --c-border:    #1e2d42;
+  --c-border-2:  #2a3f5f;
+
+  --c-text:      #e2e8f0;
+  --c-text-2:    #94a3b8;
+  --c-text-3:    #4a5a72;
+
+  --c-accent:    #00d4ff;  /* cyan — primary interactive */
+  --c-accent-2:  #0084a0;  /* darker cyan for borders */
+  --c-good:      #22c55e;  /* green — connected / safe */
+  --c-warn:      #f59e0b;  /* amber — degraded */
+  --c-danger:    #ef4444;  /* red — alert / offline */
+
+  /* Typography */
+  --font-ui:   'Inter',         -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code',  monospace;
+
+  /* Layout */
+  --hdr-h:     44px;
+  --sidebar-w: 270px;
+  --sb-h:      30px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* --- Reset ------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* --- App Shell -------------------------------------------- */
+#app {
+  display: grid;
+  grid-template-rows: var(--hdr-h) 1fr var(--sb-h);
+  grid-template-columns: 1fr;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* --- Header ----------------------------------------------- */
+#hdr {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  gap: 12px;
+  z-index: 100;
+}
+
+#hdr-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#hdr-logo {
+  font-size: 20px;
+  color: var(--c-accent);
+  line-height: 1;
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { text-shadow: 0 0 4px var(--c-accent); opacity: 1; }
+  50%       { text-shadow: 0 0 12px var(--c-accent), 0 0 24px var(--c-accent); opacity: 0.85; }
+}
+
+#hdr-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--c-text);
+}
+
+#hdr-theatre {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: var(--c-accent);
+  background: rgba(0, 212, 255, 0.08);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+
+#hdr-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--c-text-2);
+}
+
+/* Connection status dot */
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.status-dot.offline    { background: var(--c-danger); }
+.status-dot.connecting { background: var(--c-warn);
+                         animation: blink 1s step-start infinite; }
+.status-dot.connected  { background: var(--c-good);
+                         box-shadow: 0 0 6px var(--c-good); }
+
+@keyframes blink { 50% { opacity: 0; } }
+
+#hdr-time {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--c-text-3);
+  min-width: 64px;
+  text-align: right;
+}
+
+/* --- Body ------------------------------------------------- */
+#body {
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  overflow: hidden;
+}
+
+/* --- Sidebar ---------------------------------------------- */
+#sidebar {
+  background: var(--c-surface);
+  border-right: 1px solid var(--c-border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border-2) transparent;
+}
+
+.panel-hdr {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--c-text-3);
+  padding: 12px 14px 6px;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.panel-hdr--spaced { border-top: 1px solid var(--c-border); margin-top: 4px; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--c-text-3);
+  gap: 4px;
+  min-height: 90px;
+}
+
+.empty-icon {
+  font-size: 22px;
+  opacity: 0.3;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.empty-state p      { font-size: 11px; color: var(--c-text-3); }
+.empty-state .empty-sub { font-size: 10px; font-family: var(--font-mono); opacity: 0.6; }
+
+/* --- Map viewport ----------------------------------------- */
+#map-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+}
+
+/* MapLibre overrides — keep controls dark */
+.maplibregl-ctrl-group {
+  background: var(--c-surface) !important;
+  border: 1px solid var(--c-border-2) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
+}
+
+.maplibregl-ctrl-group button {
+  background: transparent !important;
+  color: var(--c-text-2) !important;
+  border-bottom: 1px solid var(--c-border) !important;
+  width: 32px !important;
+  height: 32px !important;
+  transition: color 0.15s var(--ease), background 0.15s var(--ease);
+}
+.maplibregl-ctrl-group button:last-child { border-bottom: none !important; }
+.maplibregl-ctrl-group button:hover { background: var(--c-surface-2) !important; color: var(--c-accent) !important; }
+
+.maplibregl-ctrl-attrib {
+  background: rgba(10, 15, 26, 0.7) !important;
+  color: var(--c-text-3) !important;
+  font-size: 10px !important;
+}
+
+.maplibregl-ctrl-attrib a { color: var(--c-text-3) !important; }
+
+.maplibregl-ctrl-scale {
+  background: rgba(10, 15, 26, 0.75) !important;
+  border-color: var(--c-border-2) !important;
+  color: var(--c-text-2) !important;
+  font-size: 10px !important;
+}
+
+/* Map overlay buttons */
+#map-overlay {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 10;
+}
+
+.map-btn {
+  width: 32px;
+  height: 32px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-2);
+  border-radius: 4px;
+  color: var(--c-text-2);
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s var(--ease);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.map-btn:hover { color: var(--c-accent); border-color: var(--c-accent-2); background: var(--c-surface-2); }
+.map-btn:active { transform: scale(0.95); }
+
+/* --- Status bar ------------------------------------------- */
+#statusbar {
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-border);
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--c-text-3);
+  z-index: 100;
+}
+
+#sb-sep   { opacity: 0.3; }
+#sb-system { color: var(--c-good); font-weight: 500; }
+.sb-right  { margin-left: auto; color: var(--c-text-3); letter-spacing: 0.06em; }

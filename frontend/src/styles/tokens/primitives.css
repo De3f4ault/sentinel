@@ -1,0 +1,76 @@
+/*
+ * SENTINEL — Primitive Design Tokens
+ *
+ * RAW VALUES ONLY. No semantic meaning. No component references these directly.
+ * All components reference semantic tokens from semantic.css.
+ *
+ * Rule: if you find yourself writing var(--primitive-*) in a component, stop.
+ *       Add a semantic token in semantic.css and reference that instead.
+ *
+ * These live on :root with no theme selector so they are always available
+ * as the source of truth for semantic token declarations.
+ */
+
+:root {
+
+  /* ── Surface scale (backgrounds, depth hierarchy) ──────────────────── */
+  --primitive-surface-900: #080c10;   /* deepest — overlays, modals     */
+  --primitive-surface-800: #0d1117;   /* main app background             */
+  --primitive-surface-700: #131c24;   /* sidebar, panels                 */
+  --primitive-surface-600: #1a2332;   /* cards, elevated surfaces        */
+  --primitive-surface-500: #243040;   /* hover states, default borders   */
+  --primitive-surface-400: #2e3d50;   /* active states, strong borders   */
+
+  /* ── Neutral text scale ─────────────────────────────────────────────── */
+  --primitive-neutral-100: #e8edf2;   /* primary text                    */
+  --primitive-neutral-200: #b0bcc8;   /* secondary text                  */
+  --primitive-neutral-300: #6b7c8d;   /* muted / placeholder             */
+  --primitive-neutral-400: #3d4f60;   /* disabled / very subtle          */
+
+  /* ── Operational identity — MIL-STD-2525D (LOCKED) ─────────────────── */
+  /* These four MUST NOT be reused for any UI chrome purpose.             */
+  /* Blue = friendly. Red = hostile. Green = neutral. Amber = unknown.   */
+  --primitive-identity-friendly: #1e6bbd;
+  --primitive-identity-hostile:  #c0392b;
+  --primitive-identity-neutral:  #27a065;
+  --primitive-identity-unknown:  #c9941a;
+
+  /* ── Status scale ───────────────────────────────────────────────────── */
+  --primitive-status-critical: #e53935;
+  --primitive-status-warning:  #f59e0b;
+  --primitive-status-nominal:  #10b981;
+  --primitive-status-inactive: #4b5563;
+
+  /* ── Accent — UI chrome only, NEVER on the map layer ───────────────── */
+  /* Teal distinguishes from all four identity colours.                   */
+  /* #00d4ff was too close to identity-friendly blue — replaced.         */
+  --primitive-accent-primary: #0ea5c4;
+  --primitive-accent-dim:     #0c7a93;
+  --primitive-accent-glow:    rgba(14, 165, 196, 0.15);
+
+  /* ── Classification banners (defence standard) ──────────────────────── */
+  --primitive-class-unclassified: #007a33;
+  --primitive-class-confidential: #0033a0;
+  --primitive-class-secret:       #c8102e;
+
+  /* ── Typography ─────────────────────────────────────────────────────── */
+  --primitive-font-ui:   'DM Sans Variable', system-ui, -apple-system, sans-serif;
+  --primitive-font-data: 'JetBrains Mono Variable', 'Fira Code', 'Courier New', monospace;
+
+  /* ── Font size scale ────────────────────────────────────────────────── */
+  --primitive-font-size-xs:   10px;   /* map labels, attribution           */
+  --primitive-font-size-sm:   12px;   /* timestamps, metadata              */
+  --primitive-font-size-base: 14px;   /* panel body, status bar            */
+  --primitive-font-size-md:   16px;   /* panel headers                     */
+  --primitive-font-size-lg:   20px;   /* section titles                    */
+  --primitive-font-size-xl:   24px;   /* alert callouts                    */
+
+  /* ── Motion ─────────────────────────────────────────────────────────── */
+  --primitive-ease:       cubic-bezier(0.4, 0, 0.2, 1);
+  --primitive-ease-fast:  cubic-bezier(0.2, 0, 0.1, 1);
+
+  /* ── Layout constants ───────────────────────────────────────────────── */
+  --primitive-header-h:  44px;
+  --primitive-sidebar-w: 270px;
+  --primitive-statusbar-h: 30px;
+}

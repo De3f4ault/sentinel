@@ -1,0 +1,20 @@
+/*
+ * SENTINEL — Style Entry Point
+ *
+ * Imports in the correct dependency order:
+ *   1. primitives  — raw values, no theme selector, always available
+ *   2. semantic    — purpose names, applies on html[data-theme="sentinel-dark"]
+ *   3. base        — resets and root rules, consumes semantic tokens
+ *   4. components  — application shell styles, consume semantic tokens
+ *
+ * Additional themes (sentinel-night) are imported after semantic.css.
+ * They override only the tokens they change; everything else falls through.
+ *
+ * DO NOT import this file more than once. It is the single style entry point.
+ * main.js imports this; nothing else should.
+ */
+
+@import './tokens/primitives.css';
+@import './tokens/semantic.css';
+@import './base.css';
+@import './components.css';

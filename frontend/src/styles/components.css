@@ -1,0 +1,1071 @@
+/*
+ * SENTINEL C2 — Component Styles
+ *
+ * Application shell components: header, sidebar, map controls, status bar.
+ * All values reference semantic tokens — no primitives, no hardcoded hex.
+ *
+ * If a colour value appears here as a literal, it is a bug.
+ */
+
+/* ── App Shell ─────────────────────────────────────────────────────────── */
+#app {
+  position: relative;
+  width:    100dvw;
+  height:   100dvh;
+  overflow: hidden;
+}
+
+/* ── Header ────────────────────────────────────────────────────────────── */
+#hdr {
+  position:        absolute;
+  top:             0;
+  left:            0;
+  right:           0;
+  height:          var(--hdr-h);
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  padding:         0 16px;
+  background:      #302A26; /* Felt warm dark */
+  border-bottom:   1px solid rgba(255,255,255,0.1);
+  gap:             12px;
+  z-index:         100;
+}
+
+#hdr-brand {
+  display:     flex;
+  align-items: center;
+  gap:         10px;
+}
+
+#hdr-logo {
+  font-size:  20px;
+  color:      var(--color-interactive);
+  line-height: 1;
+  animation:  pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { text-shadow: 0 0 4px var(--color-interactive);                           opacity: 1;    }
+  50%       { text-shadow: 0 0 12px var(--color-interactive), 0 0 24px var(--color-interactive-glow); opacity: 0.85; }
+}
+
+#hdr-name {
+  font-size:      15px;
+  font-weight:    600;
+  letter-spacing: 0.12em;
+  color:          var(--color-text-primary);
+}
+
+#hdr-theatre {
+  font-size:      10px;
+  font-weight:    500;
+  letter-spacing: 0.18em;
+  color:          var(--color-interactive);
+  background:     var(--color-interactive-glow);
+  border:         1px solid color-mix(in srgb, var(--color-interactive) 30%, transparent);
+  padding:        2px 8px;
+  border-radius:  2px;
+}
+
+#hdr-status {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+  font-size:   11px;
+  font-family: var(--font-data);
+  color:       var(--color-text-secondary);
+}
+
+/* ── Status dot ────────────────────────────────────────────────────────── */
+.status-dot {
+  width:        7px;
+  height:       7px;
+  border-radius: 50%;
+  flex-shrink:  0;
+}
+.status-dot.offline    { background: var(--color-status-critical); }
+.status-dot.connecting {
+  background: var(--color-status-warning);
+  animation:  blink 1s step-start infinite;
+}
+.status-dot.connected  {
+  background:  var(--color-status-nominal);
+  box-shadow:  0 0 6px var(--color-status-nominal);
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+
+#hdr-time {
+  font-size:   11px;
+  font-family: var(--font-data);
+  color:       var(--color-text-muted);
+  min-width:   64px;
+  text-align:  right;
+}
+
+/* ── Map viewport — full screen base layer ─────────────────────────────── */
+#map-wrap {
+  position: fixed;
+  inset:    0;
+  z-index:  0;
+}
+
+/* ── Floating sidebar — Felt-style compact warm panel ──────────────────── */
+#sidebar {
+  position:       fixed;
+  top:            calc(var(--hdr-h) + 12px);
+  left:           12px;
+  width:          250px;
+  max-height:     calc(100dvh - var(--hdr-h) - var(--sb-h) - 24px);
+  display:        flex;
+  flex-direction: column;
+  z-index:        150;
+  pointer-events: none;
+  transition:     transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity   0.22s ease;
+  border-radius:  8px;
+  overflow:       hidden;
+  /* Single unified warm panel — matching Felt dark sidebar */
+  background:     #302A26;
+  border:         1px solid rgba(255,255,255,0.08);
+  box-shadow:     0 8px 24px rgba(0,0,0,0.6),
+                  inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+#sidebar.collapsed {
+  transform: translateX(calc(-100% - 20px));
+  opacity:   0;
+  pointer-events: none;
+}
+
+/* Inner scroll — content height drives panel height */
+#sidebar-inner {
+  overflow-y:      auto;
+  overflow-x:      hidden;
+  flex:            1;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+  pointer-events:  all;
+}
+
+/* Sidebar toggle — small tab anchored to panel's right edge */
+#sidebar-toggle {
+  position:        fixed;
+  top:             calc(var(--hdr-h) + 14px);
+  left:            12px;
+  width:           26px;
+  height:          26px;
+  background:      #302A26;
+  border:          1px solid rgba(255,255,255,0.10);
+  border-radius:   6px;
+  color:           rgba(255,255,255,0.65);
+  font-size:       12px;
+  cursor:          pointer;
+  z-index:         160;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  transition:      left 0.22s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s;
+  pointer-events:  all;
+  box-shadow:      0 2px 8px rgba(0,0,0,0.4);
+}
+#sidebar-toggle:hover   { background: #3e3834; color: #fff; }
+#sidebar-toggle.open    { left: 270px; }
+
+.panel-hdr {
+  font-size:      9px;
+  font-weight:    600;
+  letter-spacing: 0.2em;
+  color:          var(--color-text-muted);
+  padding:        12px 14px 6px;
+  border-bottom:  1px solid var(--color-border-default);
+  background:     var(--color-bg-panel);
+  position:       sticky;
+  top:            0;
+  z-index:        10;
+}
+.panel-hdr--spaced {
+  border-top: 1px solid var(--color-border-default);
+  margin-top: 4px;
+}
+
+.empty-state {
+  display:         flex;
+  flex-direction:  column;
+  align-items:     center;
+  justify-content: center;
+  padding:         24px 16px;
+  text-align:      center;
+  color:           var(--color-text-muted);
+  gap:             4px;
+  min-height:      90px;
+}
+
+.empty-icon {
+  font-size:     22px;
+  opacity:       0.3;
+  display:       block;
+  margin-bottom: 4px;
+}
+
+.empty-state p        { font-size: 11px; color: var(--color-text-muted); }
+.empty-state .empty-sub {
+  font-size:   10px;
+  font-family: var(--font-data);
+  opacity:     0.6;
+}
+
+#map {
+  position: absolute;
+  inset:    0;
+}
+
+/* ── MapLibre control overrides — keep dark ────────────────────────────── */
+.maplibregl-ctrl-group {
+  background:    var(--color-bg-panel) !important;
+  border:        1px solid var(--color-border-strong) !important;
+  border-radius: 4px !important;
+  box-shadow:    0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+.maplibregl-ctrl-group button {
+  background:    transparent !important;
+  color:         var(--color-text-secondary) !important;
+  border-bottom: 1px solid var(--color-border-default) !important;
+  width:         32px !important;
+  height:        32px !important;
+  transition:    color 0.15s var(--ease), background 0.15s var(--ease);
+}
+.maplibregl-ctrl-group button:last-child { border-bottom: none !important; }
+.maplibregl-ctrl-group button:hover {
+  background: var(--color-bg-elevated) !important;
+  color:      var(--color-interactive) !important;
+}
+
+.maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--color-bg-overlay) 70%, transparent) !important;
+  color:      var(--color-text-muted) !important;
+  font-size:  10px !important;
+}
+.maplibregl-ctrl-attrib a { color: var(--color-text-muted) !important; }
+
+.maplibregl-ctrl-scale {
+  background:   color-mix(in srgb, var(--color-bg-overlay) 75%, transparent) !important;
+  border-color: var(--color-border-strong) !important;
+  color:        var(--color-text-secondary) !important;
+  font-size:    10px !important;
+}
+
+/* ── Map overlay buttons ───────────────────────────────────────────────── */
+#map-overlay {
+  position:       absolute;
+  top:            12px;
+  right:          12px;
+  display:        flex;
+  flex-direction: column;
+  gap:            4px;
+  z-index:        10;
+}
+
+.map-btn {
+  width:           32px;
+  height:          32px;
+  background:      var(--color-bg-panel);
+  border:          1px solid var(--color-border-strong);
+  border-radius:   4px;
+  color:           var(--color-text-secondary);
+  font-size:       15px;
+  cursor:          pointer;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  transition:      all 0.15s var(--ease);
+  box-shadow:      0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.map-btn:hover  { color: var(--color-interactive); border-color: var(--color-border-accent); background: var(--color-bg-elevated); }
+.map-btn:active { transform: scale(0.95); }
+
+/* ── Status bar — fixed floating bar at bottom ──────────────────────────── */
+#statusbar {
+  position:        fixed;
+  bottom:          0;
+  left:            0;
+  right:           0;
+  height:          var(--sb-h);
+  display:         flex;
+  align-items:     center;
+  gap:             12px;
+  padding:         0 14px;
+  background:      #302A26;
+  border-top:      1px solid rgba(255,255,255,0.1);
+  font-size:       10px;
+  font-family:     var(--font-data);
+  color:           var(--color-text-muted);
+  z-index:         200;
+}
+
+#sb-sep    { opacity: 0.3; }
+#sb-system { color: var(--color-status-nominal); font-weight: 500; }
+.sb-right  { margin-left: auto; color: var(--color-text-muted); letter-spacing: 0.06em; }
+
+/* ===========================================================================
+ * Floating Panel Cards — Felt-style unified warm dark sections
+ * =========================================================================== */
+
+/* No gaps — sections are separated only by a thin border line */
+.fp-section {
+  flex-shrink:  0;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.fp-section:last-child { border-bottom: none; }
+
+/* Section header */
+.fp-hdr {
+  font-size:      9px;
+  font-weight:    700;
+  letter-spacing: 0.14em;
+  color:          rgba(255,255,255,0.45);
+  padding:        8px 10px 6px;
+  display:        flex;
+  align-items:    center;
+  justify-content: space-between;
+  cursor:         default;
+  user-select:    none;
+}
+
+/* Override old panel-hdr inside fp-section */
+.fp-section .panel-hdr {
+  background: transparent;
+  position:   static;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  padding:    8px 10px 6px;
+  font-size:  9px;
+  letter-spacing: 0.14em;
+  color:      rgba(255,255,255,0.45);
+}
+
+/* Section body */
+.fp-body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.06) transparent;
+}
+
+.fp-body.panel-collapsed { display: none; }
+
+/* Compact empty state */
+.fp-body .empty-state {
+  min-height:  52px;
+  padding:     10px 10px;
+  gap:         2px;
+}
+.fp-body .empty-state .empty-icon { font-size: 14px; margin-bottom: 2px; }
+.fp-body .empty-state p            { font-size: 10px; color: rgba(255,255,255,0.35); }
+.fp-body .empty-state .empty-sub   { font-size: 9px;  color: rgba(255,255,255,0.22); }
+
+/* Chevron collapse indicator */
+.panel-chevron {
+  font-size:  10px;
+  opacity:    0.5;
+  transition: transform 0.18s ease;
+  margin-left: auto;
+  padding-left: 6px;
+}
+.panel-chevron--collapsed { transform: rotate(-90deg); }
+
+/* ===========================================================================
+ * Phase 2B — Breach alerts, geofence list, panel action button
+ * =========================================================================== */
+
+/* Panel header with inline action button (GEOFENCES ＋) */
+.panel-hdr--with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-action-btn {
+  background: transparent;
+  border: 1px solid #243040;
+  color: #b0bcc8;
+  font-size: 13px;
+  line-height: 1;
+  padding: 1px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.panel-action-btn:hover {
+  background: rgba(14, 165, 196, 0.12);
+  border-color: #0ea5c4;
+  color: #0ea5c4;
+}
+
+.panel-action-btn.active {
+  background: rgba(192, 57, 43, 0.18);
+  border-color: #c0392b;
+  color: #c0392b;
+}
+
+/* Geofence list item */
+.geofence-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  cursor: default;
+  border-left: 2px solid transparent;
+  transition: background 0.15s;
+}
+
+.geofence-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-left-color: var(--zone-color, #4b5563);
+}
+
+.zone-badge {
+  font-size: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--zone-color, #4b5563);
+  min-width: 34px;
+}
+
+.geofence-name {
+  font-size: 11px;
+  color: #b0bcc8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Breach alert item */
+.breach-item {
+  padding: 7px 12px;
+  border-left: 3px solid var(--breach-color, #c0392b);
+  margin-bottom: 2px;
+  background: rgba(0, 0, 0, 0.20);
+  animation: breach-flash-in 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes breach-flash-in {
+  from { opacity: 0; transform: translateX(-6px); background: rgba(192, 57, 43, 0.25); }
+  to   { opacity: 1; transform: translateX(0);    background: rgba(0, 0, 0, 0.20); }
+}
+
+.breach-item__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.breach-icon {
+  color: var(--breach-color, #c0392b);
+  font-size: 9px;
+}
+
+.breach-callsign {
+  font-size: 11px;
+  font-weight: 600;
+  color: #e8edf2;
+  flex: 1;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.04em;
+}
+
+.breach-age {
+  font-size: 9px;
+  color: #6b7c8d;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.breach-item__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.breach-zone {
+  font-size: 10px;
+  color: #b0bcc8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breach-type {
+  font-size: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  color: var(--breach-color, #c0392b);
+  letter-spacing: 0.06em;
+}
+
+/* ===========================================================================
+ * Phase 2C — Operations sidebar cards
+ * =========================================================================== */
+
+.op-card {
+  padding:        8px 12px;
+  border-left:    3px solid var(--op-colour, #4b5563);
+  margin-bottom:  2px;
+  background:     rgba(0, 0, 0, 0.18);
+  cursor:         pointer;
+  transition:     background 0.15s, border-left-color 0.15s;
+  animation:      op-slide-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.op-card:hover { background: rgba(255, 255, 255, 0.04); }
+
+@keyframes op-slide-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to   { opacity: 1; transform: translateX(0);    }
+}
+
+.op-card-header {
+  display:       flex;
+  align-items:   center;
+  gap:           6px;
+  margin-bottom: 3px;
+}
+
+.op-code {
+  font-size:      10px;
+  font-family:    var(--font-data);
+  font-weight:    700;
+  letter-spacing: 0.08em;
+  color:          var(--op-colour, #b0bcc8);
+  flex:           1;
+}
+
+.op-ao-badge        { font-size: 11px; color: var(--op-colour, #4b5563); opacity: 0.8; }
+.op-ao-badge--unset { opacity: 0.3; }
+
+.op-status {
+  font-size:      8px;
+  font-family:    var(--font-data);
+  font-weight:    700;
+  letter-spacing: 0.1em;
+  padding:        1px 5px;
+  border-radius:  2px;
+  background:     rgba(0,0,0,0.3);
+}
+
+.op-status--active    { color: #10b981; border: 1px solid rgba(16,185,129,0.35); }
+.op-status--planning  { color: #f59e0b; border: 1px solid rgba(245,158,11,0.35); }
+.op-status--completed { color: #6b7c8d; border: 1px solid rgba(107,124,141,0.35); }
+.op-status--cancelled { color: #6b7c8d; border: 1px solid rgba(107,124,141,0.25); opacity: 0.6; }
+
+.op-card-name {
+  font-size:     11px;
+  color:         #b0bcc8;
+  white-space:   nowrap;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.op-card-meta {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+}
+
+.op-type {
+  font-size:      9px;
+  font-family:    var(--font-data);
+  color:          var(--op-colour, #6b7c8d);
+  opacity:        0.75;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.op-assets { font-size: 9px; font-family: var(--font-data); color: #6b7c8d; }
+
+/* Op-card selected state (geofence filter active) */
+.op-card[data-selected="true"] {
+  background:    rgba(255, 255, 255, 0.07);
+  border-left-width: 4px;
+  box-shadow:    inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+
+/* Geofence sidebar operation link badge */
+.gf-op-badge {
+  font-size:      8px;
+  font-family:    var(--font-data);
+  font-weight:    700;
+  color:          #0e9baf;
+  background:     rgba(14,155,175,0.12);
+  border:         1px solid rgba(14,155,175,0.3);
+  padding:        1px 4px;
+  border-radius:  2px;
+  letter-spacing: 0.06em;
+  white-space:    nowrap;
+  margin-left:    auto;
+}
+
+/* ── Phase 2D — Route Planning ─────────────────────────────────────────── */
+
+/* Pick tool status bar */
+.route-pick-status {
+  font-size:      0.7rem;
+  color:          var(--color-interactive);
+  padding:        2px 8px 4px;
+  min-height:     18px;
+  letter-spacing: 0.04em;
+  font-style:     italic;
+  transition:     opacity 0.2s;
+}
+.route-pick-status:empty { opacity: 0; }
+
+/* Pick tool button — active state pulses */
+.route-pick-btn.active {
+  background:  var(--color-interactive);
+  color:       #000;
+  animation:   route-pick-pulse 1.4s ease-in-out infinite;
+}
+@keyframes route-pick-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34,211,238,0.5); }
+  50%       { box-shadow: 0 0 0 6px rgba(34,211,238,0); }
+}
+
+/* Pick markers (A / B) */
+.route-pick-marker {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           24px;
+  height:          24px;
+  border-radius:   50%;
+  font-size:       0.7rem;
+  font-weight:     700;
+  pointer-events:  none;
+  box-shadow:      0 1px 4px rgba(0,0,0,0.6);
+}
+.route-pick-marker--from {
+  background: var(--color-interactive);
+  color:      #000;
+  border:     2px solid #fff;
+}
+.route-pick-marker--to {
+  background: #f59e0b;
+  color:      #000;
+  border:     2px solid #fff;
+}
+
+/* PLAN ROUTE button inside op-card */
+.op-plan-route-btn {
+  display:        flex;
+  align-items:    center;
+  gap:            4px;
+  margin:         6px 0 2px;
+  padding:        4px 10px;
+  font-size:      0.65rem;
+  font-family:    var(--font-mono, monospace);
+  letter-spacing: 0.08em;
+  font-weight:    700;
+  color:          var(--color-interactive);
+  background:     rgba(34,211,238,0.1);
+  border:         1px solid rgba(34,211,238,0.35);
+  border-radius:  var(--radius-sm, 2px);
+  cursor:         pointer;
+  width:          100%;
+  justify-content: center;
+  transition:     background 0.15s, border-color 0.15s;
+}
+.op-plan-route-btn:hover {
+  background:   rgba(34,211,238,0.18);
+  border-color: rgba(34,211,238,0.6);
+}
+.op-plan-route-btn:disabled {
+  opacity: 0.4;
+  cursor:  not-allowed;
+}
+.op-plan-route-icon { font-size: 1rem; line-height: 1; }
+
+/* Route sidebar cards */
+.route-card {
+  padding:       8px 10px;
+  margin:        4px 0;
+  border-radius: var(--radius-sm, 2px);
+  border-left:   3px solid var(--color-border-default);
+  background:    var(--color-bg-card, rgba(255,255,255,0.04));
+  cursor:        pointer;
+  transition:    background 0.15s, border-color 0.15s;
+}
+.route-card:hover { background: rgba(255,255,255,0.07); }
+.route-card--selected {
+  background:   rgba(34,211,238,0.08);
+  border-color: var(--color-interactive);
+}
+.route-card--active     { border-left-color: var(--color-interactive); }
+.route-card--invalidated { border-left-color: #f59e0b; background: rgba(245,158,11,0.06); }
+.route-card--cancelled,
+.route-card--aborted    { border-left-color: #6b7280; opacity: 0.65; }
+
+/* Flash on invalidation */
+.route-card--flash {
+  animation: route-invalidation-flash 0.4s ease-in-out 3;
+}
+@keyframes route-invalidation-flash {
+  0%, 100% { background: rgba(245,158,11,0.06); }
+  50%       { background: rgba(245,158,11,0.22); }
+}
+
+.route-card-header {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  margin-bottom:   4px;
+}
+.route-card-label {
+  font-size:      0.6rem;
+  letter-spacing: 0.1em;
+  color:          var(--color-text-muted);
+  font-weight:    700;
+}
+.route-card-status {
+  font-size:      0.6rem;
+  font-weight:    700;
+  letter-spacing: 0.06em;
+  padding:        1px 5px;
+  border-radius:  2px;
+}
+.route-card-status--active      { color: var(--color-interactive); background: rgba(34,211,238,0.12); }
+.route-card-status--invalidated { color: #f59e0b; background: rgba(245,158,11,0.15); }
+.route-card-status--aborted,
+.route-card-status--cancelled   { color: #9ca3af; background: rgba(156,163,175,0.12); }
+.route-card-status--planned,
+.route-card-status--completed   { color: #a3e635; background: rgba(163,230,53,0.12); }
+
+.route-card-metrics {
+  display:     flex;
+  gap:         10px;
+  font-size:   0.7rem;
+  color:       var(--color-text-secondary);
+  margin-bottom: 3px;
+}
+.route-card-threats {
+  font-size:  0.65rem;
+  color:      #fbbf24;
+  margin-top: 2px;
+}
+.route-card-warn {
+  font-size:   0.65rem;
+  color:       #f59e0b;
+  font-weight: 600;
+  margin-top:  4px;
+}
+.route-card-cancel {
+  margin-top:   6px;
+  padding:      3px 8px;
+  font-size:    0.62rem;
+  font-weight:  700;
+  letter-spacing: 0.06em;
+  color:        #f87171;
+  background:   rgba(248,113,113,0.1);
+  border:       1px solid rgba(248,113,113,0.3);
+  border-radius: 2px;
+  cursor:       pointer;
+  transition:   background 0.15s;
+}
+.route-card-cancel:hover { background: rgba(248,113,113,0.2); }
+
+.routes-empty {
+  font-size:  0.7rem;
+  color:      var(--color-text-muted);
+  padding:    8px 10px;
+  text-align: center;
+  font-style: italic;
+}
+
+/* Route popup */
+.route-popup { font-size: 0.8rem; }
+.route-popup-header {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+  margin-bottom:   6px;
+}
+.route-popup-label { font-weight: 700; letter-spacing: 0.08em; color: #9ca3af; font-size: 0.65rem; }
+.route-popup-status { font-size: 0.65rem; font-weight: 700; padding: 1px 5px; border-radius: 2px; }
+.route-popup-status--active      { color: #22d3ee; background: rgba(34,211,238,0.15); }
+.route-popup-status--invalidated { color: #f59e0b; background: rgba(245,158,11,0.15); }
+.route-popup-status--aborted,
+.route-popup-status--cancelled   { color: #9ca3af; background: rgba(156,163,175,0.12); }
+.route-popup-metrics { display: flex; gap: 10px; color: #e2e8f0; margin-bottom: 6px; }
+.route-popup-threats { color: #fbbf24; }
+.route-popup-safe    { color: #86efac; }
+.route-popup-warn {
+  color:       #f59e0b;
+  font-weight: 600;
+  margin-top:  5px;
+  font-size:   0.75rem;
+}
+.route-popup-cancel {
+  margin-top:   8px;
+  width:        100%;
+  padding:      4px;
+  color:        #f87171;
+  background:   rgba(248,113,113,0.1);
+  border:       1px solid rgba(248,113,113,0.3);
+  border-radius: 2px;
+  cursor:       pointer;
+  font-size:    0.75rem;
+}
+.route-popup-cancel:hover { background: rgba(248,113,113,0.2); }
+
+/* Route invalidation toast banner */
+.route-invalidation-banner {
+  position:      absolute;
+  top:           12px;
+  left:          50%;
+  transform:     translateX(-50%) translateY(-60px);
+  background:    rgba(245,158,11,0.92);
+  color:         #000;
+  font-weight:   700;
+  font-size:     0.8rem;
+  padding:       8px 20px;
+  border-radius: 4px;
+  z-index:       500;
+  pointer-events: none;
+  transition:    transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+  opacity:       0;
+  white-space:   nowrap;
+  box-shadow:    0 4px 20px rgba(0,0,0,0.4);
+  letter-spacing: 0.04em;
+}
+.route-invalidation-banner.visible {
+  transform: translateX(-50%) translateY(0);
+  opacity:   1;
+}
+
+/* ── Phase 3 — Asset Source Badges ─────────────────────────────────────── */
+.asset-source-badge {
+  font-size:      0.55rem;
+  font-weight:    700;
+  letter-spacing: 0.08em;
+  padding:        1px 4px;
+  border-radius:  2px;
+  margin-left:    auto;
+  white-space:    nowrap;
+  font-family:    var(--font-mono, monospace);
+}
+.asset-source-badge--ais         { color: #06b6d4; background: rgba(6,182,212,0.12); border: 1px solid rgba(6,182,212,0.3); }
+.asset-source-badge--adsb        { color: #f59e0b; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); }
+.asset-source-badge--gps_daemon  { color: #4ade80; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3); }
+.asset-source-badge--manual      { color: #9ca3af; background: rgba(156,163,175,0.10); border: 1px solid rgba(156,163,175,0.25); }
+.asset-source-badge--simulated   { color: #a78bfa; background: rgba(167,139,250,0.10); border: 1px solid rgba(167,139,250,0.25); }
+.asset-source-badge--sigint      { color: #f472b6; background: rgba(244,114,182,0.10); border: 1px solid rgba(244,114,182,0.25); }
+
+/* ── Login Overlay ──────────────────────────────────────────────────────── */
+.login-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(ellipse at 50% 30%, #0f1e2e 0%, #080d14 100%);
+  place-items: center;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.login-overlay.visible {
+  display: flex;
+  opacity: 1;
+}
+.login-overlay.dismissing {
+  opacity: 0;
+}
+
+.login-card {
+  width: min(420px, 92vw);
+  background: rgba(13, 25, 42, 0.85);
+  border: 1px solid rgba(14, 165, 196, 0.25);
+  border-radius: 8px;
+  padding: 2.5rem 2rem;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 0 64px rgba(14, 165, 196, 0.08), 0 24px 48px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.login-logo {
+  font-size: 2.8rem;
+  color: #0ea5c4;
+  line-height: 1;
+  margin-bottom: 0.25rem;
+  filter: drop-shadow(0 0 16px rgba(14,165,196,0.6));
+  animation: login-pulse 3s ease-in-out infinite;
+}
+@keyframes login-pulse {
+  0%, 100% { filter: drop-shadow(0 0 12px rgba(14,165,196,0.5)); }
+  50%       { filter: drop-shadow(0 0 24px rgba(14,165,196,0.9)); }
+}
+
+.login-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: #e2eaf4;
+  margin: 0.25rem 0 0;
+}
+.login-subtitle {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: #0ea5c4;
+  margin: 0;
+}
+.login-theatre {
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  color: #4b6080;
+  margin: 0 0 1rem;
+}
+
+.login-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.login-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  color: #6b8aaa;
+  font-weight: 600;
+}
+.login-input {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(14,165,196,0.2);
+  border-radius: 4px;
+  color: #e2eaf4;
+  font-size: 0.85rem;
+  padding: 0.55rem 0.75rem;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+.login-input::placeholder { color: #3a5068; }
+.login-input:focus {
+  border-color: rgba(14,165,196,0.6);
+  box-shadow: 0 0 0 2px rgba(14,165,196,0.1);
+}
+.login-error {
+  font-size: 0.72rem;
+  color: #f87171;
+  min-height: 1rem;
+  margin: -0.25rem 0;
+  letter-spacing: 0.03em;
+}
+.login-submit {
+  width: 100%;
+  background: linear-gradient(135deg, #0ea5c4 0%, #0870a0 100%);
+  border: none;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  margin-top: 0.25rem;
+}
+.login-submit:hover:not(:disabled) { opacity: 0.88; }
+.login-submit:active:not(:disabled) { transform: scale(0.98); }
+.login-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.login-classification {
+  font-size: 0.55rem;
+  letter-spacing: 0.12em;
+  color: #2e4055;
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+/* ── Header user info ───────────────────────────────────────────────────── */
+.hdr-user {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+  padding: 0 0.75rem;
+}
+.hdr-clearance {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #f59e0b;
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.3);
+  border-radius: 2px;
+  padding: 1px 5px;
+}
+.hdr-username {
+  font-size: 0.7rem;
+  color: #8ba4c0;
+  letter-spacing: 0.05em;
+}
+.hdr-logout-btn {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #4b6080;
+  background: transparent;
+  border: 1px solid rgba(75,96,128,0.3);
+  border-radius: 3px;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.hdr-logout-btn:hover { color: #f87171; border-color: rgba(248,113,113,0.4); }
+
+/* ── Sidebar Panel Collapse ─────────────────────────────────────────────── */
+.panel-hdr {
+  user-select: none;
+}
+.panel-hdr[role="button"]:hover {
+  background: rgba(14, 165, 196, 0.06);
+}
+
+/* Collapse chevron — inserted by sidebar.js */
+.panel-chevron {
+  font-size:   0.55rem;
+  color:       #4b6080;
+  margin-left: 0.35rem;
+  display:     inline-block;
+  transition:  transform 0.2s ease;
+  line-height: 1;
+  vertical-align: middle;
+}
+.panel-chevron--collapsed {
+  transform: rotate(-90deg);
+}
+
+/* Content area — animated collapse */
+#sidebar > div[id],
+#sidebar > div:not(.panel-hdr) {
+  overflow:       hidden;
+  transition:     max-height 0.25s ease, opacity 0.2s ease;
+  max-height:     800px;  /* large enough for any panel */
+  opacity:        1;
+}
+.panel-collapsed {
+  max-height: 0   !important;
+  opacity:    0   !important;
+}

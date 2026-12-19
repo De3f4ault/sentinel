@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sentinel-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SENTINEL Coalition C2 Platform — Geospatial Intelligence Interface" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>SENTINEL C2</title>
+</head>
+<body>
+
+  <div id="app">
+
+    <!-- Login overlay -->
+    <div id="login-overlay" class="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="login-logo">◈</div>
+        <h1 id="login-title" class="login-title">SENTINEL C2</h1>
+        <p class="login-subtitle">COALITION COMMAND &amp; CONTROL</p>
+        <p class="login-theatre">HORN OF AFRICA THEATRE</p>
+        <form id="login-form" class="login-form" autocomplete="off" novalidate>
+          <div class="login-field">
+            <label for="login-email" class="login-label">OPERATOR EMAIL</label>
+            <input type="email" id="login-email" name="email" class="login-input"
+              placeholder="commander@alpha.sentinel.local" autocomplete="username" required />
+          </div>
+          <div class="login-field">
+            <label for="login-password" class="login-label">PASSWORD</label>
+            <input type="password" id="login-password" name="password" class="login-input"
+              placeholder="••••••••••••" autocomplete="current-password" required />
+          </div>
+          <p id="login-error" class="login-error" role="alert"></p>
+          <button type="submit" id="login-submit" class="login-submit">AUTHENTICATE</button>
+        </form>
+        <p class="login-classification">UNCLASSIFIED // FOR EXERCISE USE ONLY</p>
+      </div>
+    </div>
+
+    <!-- ── Floating header bar ───────────────────────────────────────────── -->
+    <header id="hdr">
+      <div id="hdr-brand">
+        <span id="hdr-logo">◈</span>
+        <span id="hdr-name">SENTINEL</span>
+        <span id="hdr-theatre">HORN OF AFRICA</span>
+      </div>
+      <div id="hdr-status">
+        <span id="status-dot" class="status-dot offline"></span>
+        <span id="status-label">CONNECTING</span>
+        <span id="hdr-time" aria-live="polite"></span>
+      </div>
+      <div id="hdr-user" class="hdr-user" style="display:none">
+        <span id="hdr-clearance" class="hdr-clearance"></span>
+        <span id="hdr-username" class="hdr-username"></span>
+        <button id="hdr-logout" class="hdr-logout-btn" title="Log out">LOG OUT</button>
+      </div>
+    </header>
+
+    <!-- ── Full-screen map ───────────────────────────────────────────────── -->
+    <div id="map-wrap">
+      <div id="map"></div>
+
+      <!-- Route invalidation toast -->
+      <div id="route-invalidation-banner" class="route-invalidation-banner" role="alert" aria-live="assertive"></div>
+
+      <!-- Floating map controls (top-right) -->
+      <div id="map-overlay">
+        <button class="map-btn" id="btn-recenter" title="Re-centre on theatre" aria-label="Re-centre map">⊕</button>
+        <button class="map-btn" id="btn-layers"   title="Cycle basemap mode"   aria-label="Toggle layers">⊞</button>
+      </div>
+
+      <!-- ── Floating sidebar panels ───────────────────────────────────── -->
+      <aside id="sidebar">
+
+        <!-- Sidebar toggle tab -->
+        <button id="sidebar-toggle" title="Toggle sidebar" aria-label="Toggle sidebar">◈</button>
+
+        <div id="sidebar-inner">
+
+          <!-- ASSETS -->
+          <div class="fp-section">
+            <div class="fp-hdr panel-hdr">ASSETS</div>
+            <div id="asset-list" class="fp-body">
+              <div class="empty-state">
+                <span class="empty-icon">◎</span>
+                <p>No assets tracked</p>
+                <p class="empty-sub">Phase 2 — live telemetry</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- BREACH ALERTS -->
+          <div class="fp-section">
+            <div class="fp-hdr panel-hdr">BREACH ALERTS</div>
+            <div id="breach-list" class="fp-body">
+              <div class="empty-state" id="breach-empty">
+                <span class="empty-icon">◎</span>
+                <p>No active breaches</p>
+                <p class="empty-sub">Monitoring active geofences</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- GEOFENCES -->
+          <div class="fp-section">
+            <div class="fp-hdr panel-hdr panel-hdr--with-action">
+              <span>GEOFENCES</span>
+              <button id="btn-draw-geofence" class="panel-action-btn" title="Draw new geofence polygon">＋</button>
+            </div>
+            <div id="geofence-list" class="fp-body">
+              <div class="empty-state" id="geofence-empty">
+                <span class="empty-icon">◎</span>
+                <p>No geofences defined</p>
+                <p class="empty-sub">Use ＋ to draw a zone</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- OPERATIONS -->
+          <div class="fp-section">
+            <div class="fp-hdr panel-hdr">OPERATIONS</div>
+            <div id="op-list" class="fp-body">
+              <div class="empty-state">
+                <span class="empty-icon">◎</span>
+                <p>No active operations</p>
+                <p class="empty-sub">Awaiting OPORD</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROUTES -->
+          <div class="fp-section">
+            <div class="fp-hdr panel-hdr panel-hdr--with-action">
+              <span>ROUTES</span>
+              <div class="route-pick-controls">
+                <button id="route-pick-btn" class="panel-action-btn route-pick-btn"
+                  title="Activate two-click route planning" aria-label="Plan route">⟶</button>
+              </div>
+            </div>
+            <div id="route-pick-status" class="route-pick-status"></div>
+            <div id="routes-panel-list" class="fp-body">
+              <div class="empty-state">
+                <span class="empty-icon">◎</span>
+                <p>No routes planned</p>
+                <p class="empty-sub">Select an operation, then click ⟶</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- THREAT FEED -->
+          <div class="fp-section">
+            <div class="fp-hdr panel-hdr">THREAT FEED</div>
+            <div id="threat-list" class="fp-body">
+              <div class="empty-state">
+                <span class="empty-icon">◎</span>
+                <p>No active alerts</p>
+                <p class="empty-sub">Phase 6 — ACLED ingestion</p>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /#sidebar-inner -->
+      </aside>
+
+    </div><!-- /#map-wrap -->
+
+    <!-- Floating status bar -->
+    <footer id="statusbar">
+      <span id="sb-coords" aria-live="polite">—</span>
+      <span id="sb-zoom"   aria-live="polite">zoom: 5</span>
+      <span id="sb-sep">|</span>
+      <span id="sb-system">SYSTEM READY</span>
+      <span id="sb-build" class="sb-right">PHASE 2C · OPERATIONS LAYER</span>
+    </footer>
+
+  </div><!-- /#app -->
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

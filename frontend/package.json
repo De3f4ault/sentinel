@@ -1,0 +1,25 @@
+{
+  "name": "sentinel-frontend",
+  "version": "0.1.0",
+  "description": "SENTINEL Coalition C2 Platform — Operational Map Interface",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.8",
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@geomatico/maplibre-cog-protocol": "^0.8.0",
+    "maplibre-gl": "^4.7.1",
+    "pmtiles": "^4.4.1",
+    "terra-draw": "^1.30.0",
+    "terra-draw-maplibre-gl-adapter": "^1.4.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}
