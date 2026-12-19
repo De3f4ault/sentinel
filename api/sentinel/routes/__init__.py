@@ -1,0 +1,3 @@
+"""
+SENTINEL routes package.
+"""

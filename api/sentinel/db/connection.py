@@ -68,19 +68,20 @@ async def close_pool() -> None:
 async def tenant_transaction(
     tenant_id: str,
     user_id: str,
+    clearance: str = "UNCLASSIFIED",
 ) -> AsyncGenerator[asyncpg.Connection, None]:
     """
     Acquire a connection and open a transaction scoped to a single tenant.
 
     The SET LOCAL calls are the first statements in every transaction.
-    Callers receive `conn` only after both SET LOCAL calls have succeeded.
+    Callers receive `conn` only after all SET LOCAL calls have succeeded.
     There is no way to use this context manager and execute a query before
     the tenant context is established.
 
     Usage:
-        async with tenant_transaction(tenant_id, user_id) as conn:
-            rows = await conn.fetch("SELECT * FROM assets")
-            # RLS ensures only this tenant's assets are returned.
+        async with tenant_transaction(tenant_id, user_id, user.clearance) as conn:
+            rows = await conn.fetch("SELECT * FROM geofences")
+            # RLS enforces tenant isolation AND clearance level.
 
     The transaction commits when the context manager exits normally.
     It rolls back if an exception is raised inside the block.
@@ -88,27 +89,31 @@ async def tenant_transaction(
     The connection is returned to PgBouncer clean.
 
     Args:
-        tenant_id: UUID string from a cryptographically verified JWT claim.
-                   Must not come from user-supplied request data directly.
-        user_id:   UUID string of the authenticated user (for audit logging).
+        tenant_id:  UUID string from a cryptographically verified JWT claim.
+                    Must not come from user-supplied request data directly.
+        user_id:    UUID string of the authenticated user (for audit logging).
+        clearance:  Clearance level string from JWT ('UNCLASSIFIED',
+                    'CONFIDENTIAL', 'SECRET'). Defaults to 'UNCLASSIFIED'
+                    so existing call sites without the argument remain safe.
+                    Used by clearance_level() RLS policy (migration 000028).
     """
     assert _pool is not None, (
         "Database pool is not initialised. "
         "Ensure init_pool() is called during application startup."
     )
 
+    # Allowlist clearance values — never interpolate arbitrary strings
+    _VALID_CLEARANCE = {"UNCLASSIFIED", "CONFIDENTIAL", "SECRET", "TOP_SECRET"}
+    safe_clearance = clearance if clearance in _VALID_CLEARANCE else "UNCLASSIFIED"
+
     async with _pool.acquire() as conn:
         async with conn.transaction():
-            # Security boundary: these two statements must be first.
-            # Do not add any query before them.
-            await conn.execute(
-                "SET LOCAL app.current_tenant = $1",
-                tenant_id,
-            )
-            await conn.execute(
-                "SET LOCAL app.current_user_id = $1",
-                user_id,
-            )
+            # Security boundary: these statements must be first.
+            # SET LOCAL does not accept $N params — values are from verified
+            # JWT claims or the allowlist above, safe to interpolate.
+            await conn.execute(f"SET LOCAL app.current_tenant = '{tenant_id}'")
+            await conn.execute(f"SET LOCAL app.current_user_id = '{user_id}'")
+            await conn.execute(f"SET LOCAL app.current_clearance = '{safe_clearance}'")
             yield conn
 
 
@@ -136,13 +141,11 @@ async def joc_transaction(
 
     async with _pool.acquire() as conn:
         async with conn.transaction():
-            await conn.execute(
-                "SET LOCAL app.current_user_id = $1",
-                user_id,
-            )
-            await conn.execute(
-                "SET LOCAL app.current_role = 'JOC'",
-            )
+            # Switch to sentinel_joc role — enables JOC permissive RLS policies.
+            # Requires GRANT sentinel_joc TO sentinel_api (see migration 000023).
+            # SET LOCAL ROLE is scoped to this transaction — safe with PgBouncer.
+            await conn.execute("SET LOCAL ROLE sentinel_joc")
+            await conn.execute(f"SET LOCAL app.current_user_id = '{user_id}'")
             yield conn
 
 

@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "sentinel-api"
 version = "0.1.0"
 description = "SENTINEL Coalition C2 Platform — FastAPI server"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 
 dependencies = [
     # Web framework
@@ -16,8 +16,8 @@ dependencies = [
     # Database — direct asyncpg, no ORM
     "asyncpg>=0.29",
     # Auth
-    "python-jose[cryptography]>=3.3",  # JWT RS256 verification
-    "passlib[bcrypt]>=1.7",
+    "bcrypt>=4.0",                   # Password hashing — direct, no passlib wrapper
+    "python-jose[cryptography]>=3.3", # JWT encode/decode
     # Config
     "pydantic-settings>=2.0",
 ]

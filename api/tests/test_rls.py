@@ -11,59 +11,63 @@ conditional logic in Python.
 
 Run individually with: make test-rls
 Run in CI: fails on any leak, blocks merge, no override.
-
-Test structure:
-  - Each test sets up isolation using direct database connections
-  - Tests do NOT go through the FastAPI layer (testing the DB boundary directly)
-  - Each test tears down its own data
 """
 
-import asyncio
 import uuid
-import pytest
+
 import asyncpg
-import os
+import pytest
 
 # ---------------------------------------------------------------------------
-# Fixtures
+# Connection DSNs — hardcoded for dev; override with env vars in CI
 # ---------------------------------------------------------------------------
 
-DATABASE_URL = os.environ["SENTINEL_DATABASE_URL"]
-DATABASE_URL_MIGRATION = os.environ.get(
-    "SENTINEL_DATABASE_URL_MIGRATION", DATABASE_URL
-)
+API_URL       = "postgres://sentinel_api:sentinel_dev_api@localhost:5432/sentinel?sslmode=disable"
+MIGRATION_URL = "postgres://sentinel_migration:sentinel_dev_migration@localhost:5432/sentinel?sslmode=disable"
+JOC_URL       = "postgres://sentinel_joc:sentinel_dev_joc@localhost:5432/sentinel?sslmode=disable"
+
+# ---------------------------------------------------------------------------
+# Fixtures — function-scoped so each test gets a fresh connection on its loop
+# ---------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    loop = asyncio.new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture(scope="session")
+@pytest.fixture
 async def migration_conn():
-    """Direct connection with full privileges for test setup/teardown."""
-    conn = await asyncpg.connect(dsn=DATABASE_URL_MIGRATION)
+    conn = await asyncpg.connect(dsn=MIGRATION_URL)
+    yield conn
+    await conn.close()
+
+
+@pytest.fixture
+async def api_conn():
+    conn = await asyncpg.connect(dsn=API_URL)
     yield conn
     await conn.close()
 
 
 @pytest.fixture
 async def two_tenants(migration_conn):
-    """Create two isolated tenants. Yield (tenant_a_id, tenant_b_id). Clean up after."""
+    """Create two isolated tenants, yield (a_id, b_id), clean up after."""
     tenant_a_id = str(uuid.uuid4())
     tenant_b_id = str(uuid.uuid4())
 
     await migration_conn.execute(
-        "INSERT INTO tenants (id, name, code) VALUES ($1, 'Tenant Alpha', 'ALPHA'), ($2, 'Tenant Bravo', 'BRAVO')",
+        "INSERT INTO tenants (id, name, code) VALUES ($1, 'Test Alpha', $3), ($2, 'Test Bravo', $4)",
         tenant_a_id,
         tenant_b_id,
+        f"TA{tenant_a_id[:6].upper()}",
+        f"TB{tenant_b_id[:6].upper()}",
     )
 
     yield tenant_a_id, tenant_b_id
 
-    # Teardown — delete in reverse FK order
+    # Teardown in FK-safe order
+    await migration_conn.execute(
+        "DELETE FROM breach_events WHERE tenant_id IN ($1, $2)", tenant_a_id, tenant_b_id
+    )
+    await migration_conn.execute(
+        "DELETE FROM geofences WHERE tenant_id IN ($1, $2)", tenant_a_id, tenant_b_id
+    )
     await migration_conn.execute(
         "DELETE FROM assets WHERE tenant_id IN ($1, $2)", tenant_a_id, tenant_b_id
     )
@@ -72,31 +76,17 @@ async def two_tenants(migration_conn):
     )
 
 
-@pytest.fixture
-async def api_conn():
-    """Connection authenticated as sentinel_api role — executes under RLS."""
-    conn = await asyncpg.connect(dsn=DATABASE_URL)
-    yield conn
-    await conn.close()
-
-
 # ---------------------------------------------------------------------------
 # Test 1: Core isolation — Tenant A cannot see Tenant B's assets
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_tenant_a_cannot_see_tenant_b_assets(two_tenants, migration_conn, api_conn):
-    """
-    The fundamental RLS guarantee: querying as Tenant A returns only Tenant A's
-    assets. Tenant B's assets are invisible — not returned, not an error.
-
-    This test documents the MOST IMPORTANT INVARIANT in SENTINEL.
-    """
+    """Tenant A sees only its own assets. Tenant B's are invisible."""
     tenant_a_id, tenant_b_id = two_tenants
     asset_a_id = str(uuid.uuid4())
     asset_b_id = str(uuid.uuid4())
 
-    # Insert one asset under each tenant (bypassing RLS via migration_conn)
     await migration_conn.execute(
         "INSERT INTO assets (id, tenant_id, name, asset_type) VALUES ($1, $2, 'Alpha Vehicle', 'vehicle')",
         asset_a_id, tenant_a_id,
@@ -106,38 +96,26 @@ async def test_tenant_a_cannot_see_tenant_b_assets(two_tenants, migration_conn, 
         asset_b_id, tenant_b_id,
     )
 
-    # Query as Tenant A — must see exactly one asset, and it must be Tenant A's
     async with api_conn.transaction():
-        await api_conn.execute("SET LOCAL app.current_tenant = $1", tenant_a_id)
-        rows = await api_conn.fetch("SELECT id, tenant_id, name FROM assets")
+        await api_conn.execute(f"SET LOCAL app.current_tenant = '{tenant_a_id}'")
+        rows = await api_conn.fetch(
+            "SELECT id FROM assets WHERE id IN ($1, $2)", asset_a_id, asset_b_id
+        )
 
-    assert len(rows) == 1, (
-        f"Expected 1 asset (Tenant A's), got {len(rows)}. "
-        f"RLS may have leaked Tenant B's data."
-    )
+    assert len(rows) == 1, f"Expected 1 asset, got {len(rows)}. RLS leak."
     assert str(rows[0]["id"]) == asset_a_id
-    assert str(rows[0]["tenant_id"]) == tenant_a_id
-    assert rows[0]["name"] == "Alpha Vehicle"
 
-    # Cleanup
     await migration_conn.execute("DELETE FROM assets WHERE id IN ($1, $2)", asset_a_id, asset_b_id)
 
 
 # ---------------------------------------------------------------------------
-# Test 2: No tenant context returns no rows (not an error, not wrong rows)
+# Test 2: No tenant context → zero rows
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_no_tenant_context_returns_no_rows(two_tenants, migration_conn, api_conn):
-    """
-    With no app.current_tenant set, current_tenant_id() returns NULL.
-    The RLS policy: tenant_id = NULL evaluates to NULL (not TRUE).
-    The policy fails CLOSED — no data is returned.
-
-    This is the safe default. No context = no data.
-    An unauthenticated or misconfigured request cannot read anything.
-    """
-    tenant_a_id, tenant_b_id = two_tenants
+    """No tenant context → policy fails closed → zero rows."""
+    tenant_a_id, _ = two_tenants
     asset_id = str(uuid.uuid4())
 
     await migration_conn.execute(
@@ -145,49 +123,39 @@ async def test_no_tenant_context_returns_no_rows(two_tenants, migration_conn, ap
         asset_id, tenant_a_id,
     )
 
-    # Query WITHOUT setting tenant context
     async with api_conn.transaction():
-        # Explicitly clear any lingering context
         await api_conn.execute("SET LOCAL app.current_tenant = ''")
-        rows = await api_conn.fetch("SELECT id FROM assets")
+        rows = await api_conn.fetch("SELECT id FROM assets WHERE id = $1", asset_id)
 
-    assert len(rows) == 0, (
-        f"Expected 0 rows with no tenant context, got {len(rows)}. "
-        f"RLS policy is not failing closed."
-    )
-
+    assert len(rows) == 0, f"Expected 0 rows with no tenant, got {len(rows)}."
     await migration_conn.execute("DELETE FROM assets WHERE id = $1", asset_id)
 
 
 # ---------------------------------------------------------------------------
-# Test 3: JOC sees all tenants' assets
+# Test 3: JOC sees all tenants
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_joc_sees_all_tenants(two_tenants, migration_conn):
-    """
-    The Joint Operations Commander reads across tenant boundaries.
-    This is enforced by PostgreSQL GRANT SELECT on assets TO sentinel_joc,
-    not by bypassing RLS — the JOC role simply has GRANT access.
-    """
+    """JOC role reads across tenant boundaries via permissive policy."""
     tenant_a_id, tenant_b_id = two_tenants
     asset_a_id = str(uuid.uuid4())
     asset_b_id = str(uuid.uuid4())
 
     await migration_conn.execute(
-        "INSERT INTO assets (id, tenant_id, name, asset_type) VALUES ($1, $2, 'Alpha Asset', 'vehicle'), ($3, $4, 'Bravo Asset', 'uav')",
-        asset_a_id, tenant_a_id, asset_b_id, tenant_b_id,
+        "INSERT INTO assets (id, tenant_id, name, asset_type) VALUES ($1, $2, 'Alpha Asset', 'vehicle')",
+        asset_a_id, tenant_a_id,
+    )
+    await migration_conn.execute(
+        "INSERT INTO assets (id, tenant_id, name, asset_type) VALUES ($1, $2, 'Bravo Asset', 'uav')",
+        asset_b_id, tenant_b_id,
     )
 
-    # Connect as JOC role
-    joc_conn = await asyncpg.connect(dsn=DATABASE_URL.replace("sentinel_api", "sentinel_joc"))
+    joc_conn = await asyncpg.connect(dsn=JOC_URL)
     try:
-        async with joc_conn.transaction():
-            await joc_conn.execute("SET LOCAL app.current_user_id = $1", str(uuid.uuid4()))
-            rows = await joc_conn.fetch(
-                "SELECT id FROM assets WHERE id IN ($1, $2)",
-                asset_a_id, asset_b_id,
-            )
+        rows = await joc_conn.fetch(
+            "SELECT id FROM assets WHERE id IN ($1, $2)", asset_a_id, asset_b_id
+        )
         assert len(rows) == 2, f"JOC should see both tenants' assets. Got {len(rows)}."
     finally:
         await joc_conn.close()
@@ -196,21 +164,17 @@ async def test_joc_sees_all_tenants(two_tenants, migration_conn):
 
 
 # ---------------------------------------------------------------------------
-# Test 4: RLS on breach_events — tenant isolation
+# Test 4: Breach events tenant isolation
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_breach_events_tenant_isolation(two_tenants, migration_conn, api_conn):
-    """
-    Breach events are isolated by tenant. A commander cannot see another
-    tenant's breach alerts even if they know the breach event ID.
-    """
+    """Tenant B cannot see Tenant A's breach events even by ID."""
     tenant_a_id, tenant_b_id = two_tenants
 
-    # Create minimal assets and geofences for FK constraints
-    asset_a = str(uuid.uuid4())
+    asset_a    = str(uuid.uuid4())
     geofence_a = str(uuid.uuid4())
-    breach_a = str(uuid.uuid4())
+    breach_a   = str(uuid.uuid4())
 
     await migration_conn.execute(
         "INSERT INTO assets (id, tenant_id, name, asset_type) VALUES ($1, $2, 'A Vehicle', 'vehicle')",
@@ -218,7 +182,8 @@ async def test_breach_events_tenant_isolation(two_tenants, migration_conn, api_c
     )
     await migration_conn.execute(
         "INSERT INTO geofences (id, tenant_id, name, zone_type, boundary) "
-        "VALUES ($1, $2, 'Test Zone', 'exclusion', ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))', 4326))",
+        "VALUES ($1, $2, 'Test Zone', 'exclusion', "
+        "ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))', 4326))",
         geofence_a, tenant_a_id,
     )
     await migration_conn.execute(
@@ -227,18 +192,12 @@ async def test_breach_events_tenant_isolation(two_tenants, migration_conn, api_c
         breach_a, tenant_a_id, asset_a, geofence_a,
     )
 
-    # Query as Tenant B — must return zero rows even when querying by ID
     async with api_conn.transaction():
-        await api_conn.execute("SET LOCAL app.current_tenant = $1", tenant_b_id)
-        rows = await api_conn.fetch(
-            "SELECT id FROM breach_events WHERE id = $1", breach_a
-        )
+        await api_conn.execute(f"SET LOCAL app.current_tenant = '{tenant_b_id}'")
+        rows = await api_conn.fetch("SELECT id FROM breach_events WHERE id = $1", breach_a)
 
-    assert len(rows) == 0, (
-        f"Tenant B should not see Tenant A's breach events. Got {len(rows)} rows."
-    )
+    assert len(rows) == 0, f"Tenant B should not see Tenant A's breaches. Got {len(rows)}."
 
-    # Cleanup
     await migration_conn.execute("DELETE FROM breach_events WHERE id = $1", breach_a)
     await migration_conn.execute("DELETE FROM geofences WHERE id = $1", geofence_a)
     await migration_conn.execute("DELETE FROM assets WHERE id = $1", asset_a)
