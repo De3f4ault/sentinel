@@ -11,7 +11,7 @@ INSERT INTO users (id, tenant_id, email, display_name, role, clearance, password
     'CDR Alpha',
     'Commander',
     'SECRET',
-    '$2b$12$LJ3m4ys4Fz8Kn5U0r8z8XOzQv5q5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5u'
+    '$2b$12$BMLQlQ8coQHjI1F1rP0BCeMSeH/7FJewLeHykMFmaxwANmp5uLsby'
 ),
 -- ALPHA analyst
 (
@@ -21,7 +21,7 @@ INSERT INTO users (id, tenant_id, email, display_name, role, clearance, password
     'ANL Alpha',
     'Analyst',
     'CONFIDENTIAL',
-    '$2b$12$LJ3m4ys4Fz8Kn5U0r8z8XOzQv5q5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5u'
+    '$2b$12$BMLQlQ8coQHjI1F1rP0BCeMSeH/7FJewLeHykMFmaxwANmp5uLsby'
 ),
 -- BRAVO commander
 (
@@ -31,7 +31,7 @@ INSERT INTO users (id, tenant_id, email, display_name, role, clearance, password
     'CDR Bravo',
     'Commander',
     'CONFIDENTIAL',
-    '$2b$12$LJ3m4ys4Fz8Kn5U0r8z8XOzQv5q5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5u'
+    '$2b$12$BMLQlQ8coQHjI1F1rP0BCeMSeH/7FJewLeHykMFmaxwANmp5uLsby'
 ),
 -- JOC — no tenant (cross-tenant read)
 (
@@ -41,5 +41,5 @@ INSERT INTO users (id, tenant_id, email, display_name, role, clearance, password
     'Joint Ops Commander',
     'JOC',
     'SECRET',
-    '$2b$12$LJ3m4ys4Fz8Kn5U0r8z8XOzQv5q5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5u'
+    '$2b$12$BMLQlQ8coQHjI1F1rP0BCeMSeH/7FJewLeHykMFmaxwANmp5uLsby'
 );
