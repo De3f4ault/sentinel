@@ -1,18 +1,17 @@
-version: "3.9"
-
 services:
   # ---------------------------------------------------------------------------
   # PostgreSQL + PostGIS + pgRouting
   # ---------------------------------------------------------------------------
   postgres:
-    image: postgis/postgis:16-3.4
+    image: pgrouting/pgrouting:16-3.5-4.0  # upgraded from postgis:16-3.4 — bundles PG16+PostGIS3.5+pgRouting4.0
     container_name: sentinel-postgres
     environment:
       POSTGRES_DB: sentinel
       POSTGRES_USER: sentinel_migration
-      POSTGRES_PASSWORD: sentinel_dev
+      # Initial superuser password. init.sql updates this to SENTINEL_MIGRATION_PASSWORD.
+      POSTGRES_PASSWORD: sentinel_dev_migration
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infra/docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -29,14 +28,26 @@ services:
     image: edoburu/pgbouncer:latest
     container_name: sentinel-pgbouncer
     environment:
-      DATABASE_URL: postgres://sentinel_api:sentinel_dev@postgres:5432/sentinel
+      # edoburu/pgbouncer reads these env vars and generates its own pgbouncer.ini.
+      # See infra/pgbouncer/pgbouncer.ini for the documented contract (not mounted in dev).
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: sentinel
+      DB_USER: sentinel_api
+      DB_PASSWORD: "${SENTINEL_API_PASSWORD}"
       POOL_MODE: transaction
-      MAX_CLIENT_CONN: 200
-      DEFAULT_POOL_SIZE: 20
+      # DEV ONLY — trust disables client auth entirely. Safe inside Docker's
+      # private network. Production MUST use AUTH_TYPE=scram-sha-256 with a
+      # properly generated userlist.txt containing SCRAM verifiers.
+      # See infra/pgbouncer/pgbouncer.ini for the production contract.
+      AUTH_TYPE: trust
+      MAX_CLIENT_CONN: "200"
+      DEFAULT_POOL_SIZE: "20"
+      MIN_POOL_SIZE: "2"
+      SERVER_IDLE_TIMEOUT: "600"
+      CLIENT_IDLE_TIMEOUT: "0"
     ports:
-      - "5433:5432"    # Expose PgBouncer on 5433 to avoid conflict with direct postgres
-    volumes:
-      - ./infra/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini
+      - "5433:5432"
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,19 +61,20 @@ services:
       dockerfile: ../infra/docker/api/Dockerfile
     container_name: sentinel-api
     environment:
-      SENTINEL_DATABASE_URL: postgres://sentinel_api:sentinel_dev@pgbouncer:5432/sentinel
-      SENTINEL_DATABASE_URL_DIRECT: postgres://sentinel_api:sentinel_dev@postgres:5432/sentinel
-      SENTINEL_JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
-      SENTINEL_DEBUG: "true"
+      # DEV: asyncpg + PgBouncer transaction pooling are incompatible (prepared statements).
+      # Route directly to postgres. PgBouncer handles production connection scaling only.
+      SENTINEL_DATABASE_URL: postgres://sentinel_api:${SENTINEL_API_PASSWORD}@postgres:5432/sentinel
+      SENTINEL_DATABASE_URL_LISTENER: postgres://sentinel_worker:${SENTINEL_WORKER_PASSWORD}@postgres:5432/sentinel
+      SENTINEL_JWT_SECRET: "${SENTINEL_JWT_SECRET}"
+      SENTINEL_JWT_ALGORITHM: HS256
     ports:
       - "8000:8000"
     volumes:
       - ./api:/app    # Hot reload in dev
-      - ./c/geofence_engine/libgeofence.so:/app/libgeofence.so
     depends_on:
       pgbouncer:
         condition: service_started
-    command: uvicorn sentinel.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn sentinel.app:app --host 0.0.0.0 --port 8000 --reload
 
   # ---------------------------------------------------------------------------
   # Procrastinate workers
@@ -73,7 +85,18 @@ services:
       dockerfile: ../infra/docker/workers/Dockerfile
     container_name: sentinel-workers
     environment:
-      SENTINEL_DATABASE_URL: postgres://sentinel_worker:sentinel_dev@postgres:5432/sentinel
+      SENTINEL_DATABASE_URL: postgresql://sentinel_worker:${SENTINEL_WORKER_PASSWORD}@postgres:5432/sentinel
+      # Standard libpq env vars — psycopg3 reads these unconditionally at connect time.
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: sentinel_worker
+      PGPASSWORD: "${SENTINEL_WORKER_PASSWORD}"
+      PGDATABASE: sentinel
+      # Phase 3 — Live feed credentials
+      AISSTREAM_API_KEY: "${AISSTREAM_API_KEY}"
+      OPENSKY_CLIENT_ID: "${OPENSKY_CLIENT_ID}"
+      OPENSKY_CLIENT_SECRET: "${OPENSKY_CLIENT_SECRET}"
+      OPENSKY_TOKEN_URL: "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token"
     volumes:
       - ./workers:/app
     depends_on:
@@ -90,9 +113,32 @@ services:
     working_dir: /app
     volumes:
       - ./frontend:/app
+      - ./schema:/schema:ro      # theatre.env readable at ../schema/theatre.env
     ports:
       - "5173:5173"
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    command: sh -c "npm install && npm run dev"
+
+  # ---------------------------------------------------------------------------
+  # TiTiler — Cloud Optimized GeoTIFF tile server (air-gap raster serving)
+  # Serves Sentinel-2 satellite mosaic and Copernicus DEM to MapLibre.
+  # Data mounted from ./data/sat and ./data/dem — fully local, no internet.
+  # Run: make load-satellite && make load-dem first.
+  # Gate: make verify-tiles
+  # ---------------------------------------------------------------------------
+  tiles:
+    image: ghcr.io/developmentseed/titiler:latest
+    container_name: sentinel-tiles
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    volumes:
+      - ./data/sat:/sat:ro
+      - ./data/dem:/dem:ro
+    environment:
+      CPL_VSIL_CURL_CACHE_SIZE: "200000000"   # 200 MB network cache
+      GDAL_CACHEMAX: "500"                      # 500 MB GDAL block cache
+      VSI_CACHE: "TRUE"
+      VSI_CACHE_SIZE: "5000000"
 
 volumes:
   postgres_data:

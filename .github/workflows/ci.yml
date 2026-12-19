@@ -87,7 +87,7 @@ jobs:
         run: |
           psql -h localhost -U sentinel_migration -d sentinel_test -c "\dt" | grep -q "audit_log"
           psql -h localhost -U sentinel_migration -d sentinel_test -c "\dt" | grep -q "breach_events"
-          psql -h localhost -U sentinel_migration -d sentinel_test -c "\dt" | grep -q "routing_edges"
+          psql -h localhost -U sentinel_migration -d sentinel_test -c "\dt" | grep -q "routing_graph"
 
       - name: Verify RLS is enabled on all tenant tables
         env:
@@ -150,8 +150,8 @@ jobs:
         # These are the most important tests. Failure blocks merge.
         env:
           SENTINEL_DATABASE_URL: postgres://sentinel_api:test_password@localhost:5432/sentinel_test
-          SENTINEL_DATABASE_URL_DIRECT: postgres://sentinel_api:test_password@localhost:5432/sentinel_test
-          SENTINEL_JWT_PUBLIC_KEY_FILE: api/tests/fixtures/test_public_key.pem
+          SENTINEL_DATABASE_URL_LISTENER: postgres://sentinel_worker:test_password@localhost:5432/sentinel_test
+          SENTINEL_JWT_SECRET: test_jwt_secret_for_ci_at_least_32_chars
         run: |
           cd api
           pytest tests/test_rls.py -v --tb=short
@@ -160,8 +160,8 @@ jobs:
       - name: Run JWT trust chain tests
         env:
           SENTINEL_DATABASE_URL: postgres://sentinel_api:test_password@localhost:5432/sentinel_test
-          SENTINEL_DATABASE_URL_DIRECT: postgres://sentinel_api:test_password@localhost:5432/sentinel_test
-          SENTINEL_JWT_PUBLIC_KEY_FILE: api/tests/fixtures/test_public_key.pem
+          SENTINEL_DATABASE_URL_LISTENER: postgres://sentinel_worker:test_password@localhost:5432/sentinel_test
+          SENTINEL_JWT_SECRET: test_jwt_secret_for_ci_at_least_32_chars
         run: |
           cd api
           pytest tests/test_jwt_trust_chain.py -v --tb=short
@@ -169,8 +169,8 @@ jobs:
       - name: Run full test suite
         env:
           SENTINEL_DATABASE_URL: postgres://sentinel_api:test_password@localhost:5432/sentinel_test
-          SENTINEL_DATABASE_URL_DIRECT: postgres://sentinel_api:test_password@localhost:5432/sentinel_test
-          SENTINEL_JWT_PUBLIC_KEY_FILE: api/tests/fixtures/test_public_key.pem
+          SENTINEL_DATABASE_URL_LISTENER: postgres://sentinel_worker:test_password@localhost:5432/sentinel_test
+          SENTINEL_JWT_SECRET: test_jwt_secret_for_ci_at_least_32_chars
         run: |
           cd api
           pytest tests/ -v --tb=short --ignore=tests/test_rls.py --ignore=tests/test_jwt_trust_chain.py

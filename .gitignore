@@ -32,3 +32,5 @@ data/natural_earth/
 
 # Docker volumes
 postgres_data/
+.venv/
+*.env.local
