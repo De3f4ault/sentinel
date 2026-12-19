@@ -10,8 +10,12 @@ requires-python = ">=3.12"
 
 dependencies = [
     # Task queue — PostgreSQL-native, no Redis
-    "procrastinate[aiopg]>=2.0",
-    # Database
+    # psycopg2-binary is a self-contained wheel: no libpq required in container
+    "procrastinate[psycopg2]>=2.0",
+    # procrastinate 3.x always imports psycopg at startup. psycopg[binary] ships
+    # its own libpq — no system libpq-dev needed.
+    "psycopg[binary]>=3.1",
+    # Database (async direct writes for future tasks)
     "asyncpg>=0.29",
     # Spatial processing
     "shapely>=2.0",
@@ -19,6 +23,8 @@ dependencies = [
     # Data ingestion
     "httpx>=0.27",      # OpenSky API polling
     "pandas>=2.0",      # ACLED/GTD CSV processing
+    "pyais>=3.0",       # AIS NMEA decoder (AIVDM/AIVDO) — aisstream.io ingest
+    "websockets>=12.0", # aisstream.io WebSocket client
     # Config
     "pydantic-settings>=2.0",
 ]
